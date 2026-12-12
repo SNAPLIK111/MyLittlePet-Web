@@ -1,0 +1,1 @@
+{"name":"my-little-pet","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build"},"dependencies":{"three":"0.170.0","@capacitor/core":"6.2.0","@capacitor/android":"6.2.0","@capacitor/cli":"6.2.0"},"devDependencies":{"vite":"5.4.11"}}
