@@ -28,21 +28,24 @@ workflows:
   ios:
     name: My Kuromi iOS unsigned
     instance_type: mac_mini_m2
+    max_build_duration: 60
     environment:
       node: 20
     scripts:
       - name: Prepare iOS project
         script: |
+          set -euo pipefail
           npm install --no-audit --no-fund
           npm run build
           npx cap add ios
           npx cap sync ios
           /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string Voice repetition during play' ios/App/App/Info.plist
-      - name: Build unsigned IPA
+      - name: Build and validate unsigned IPA
         script: |
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO build
-          mkdir -p Payload
-          cp -R build-ios/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qr MyKuromi-unsigned.ipa Payload
+          set -euo pipefail
+          ROOT="$PWD"
+          rm -rf "$ROOT/build-ios" "$ROOT/Payload" "$ROOT/MyKuromi-unsigned.ipa"
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$ROOT/build-ios" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+          python3 scripts/package_ios.py "$ROOT/build-ios/Build/Products/Release-iphoneos" "$ROOT/MyKuromi-unsigned.ipa"
     artifacts:
-      - '*.ipa'
+      - MyKuromi-unsigned.ipa
