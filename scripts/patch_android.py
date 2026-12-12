@@ -1,4 +1,13 @@
 from pathlib import Path
 p=next(Path('android/app/src/main/java').rglob('MainActivity.java'))
-s=p.read_text();s=s.replace('extends BridgeActivity {}','extends BridgeActivity {\n @Override public void onCreate(android.os.Bundle state) {\n super.onCreate(state);\n if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 42);\n }\n}')
-p.write_text(s)
+pkg=p.read_text().split('package ')[1].split(';')[0]
+p.write_text(f'''package {pkg};
+import com.getcapacitor.BridgeActivity;
+public class MainActivity extends BridgeActivity {{
+ @Override public void onCreate(android.os.Bundle state) {{
+ registerPlugin(PetVoice.class);
+ super.onCreate(state);
+ }}
+}}
+''')
+p.with_name('PetVoice.java').write_text('package '+pkg+';\n'+Path('scripts/PetVoice.java').read_text())
