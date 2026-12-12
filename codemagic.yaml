@@ -38,7 +38,11 @@ workflows:
           npm install --no-audit --no-fund
           npm run build
           npx cap add ios
+          python3 scripts/patch_ios.py
           npx cap sync ios
+          cd ios/App
+          pod install
+          cd ../..
           /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string Voice repetition during play' ios/App/App/Info.plist
       - name: Build and validate unsigned IPA
         script: |
