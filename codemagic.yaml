@@ -17,6 +17,7 @@ workflows:
           npx cap sync android
           python3 scripts/apply_icons.py
           python3 -c 'from pathlib import Path; p=Path("android/app/src/main/AndroidManifest.xml"); s=p.read_text(); p.write_text(s.replace("</manifest>", "<uses-permission android:name=\"android.permission.RECORD_AUDIO\" /></manifest>"))'
+          python3 scripts/patch_android.py
       - name: Build debug APK
         script: |
           cd android
@@ -24,3 +25,24 @@ workflows:
           ./gradlew assembleDebug --stacktrace
     artifacts:
       - android/app/build/outputs/apk/debug/*.apk
+  ios:
+    name: My Kuromi iOS unsigned
+    instance_type: mac_mini_m2
+    environment:
+      node: 20
+    scripts:
+      - name: Prepare iOS project
+        script: |
+          npm install --no-audit --no-fund
+          npm run build
+          npx cap add ios
+          npx cap sync ios
+          /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string Voice repetition during play' ios/App/App/Info.plist
+      - name: Build unsigned IPA
+        script: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload
+          cp -R build-ios/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr MyKuromi-unsigned.ipa Payload
+    artifacts:
+      - '*.ipa'
